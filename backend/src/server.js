@@ -360,12 +360,19 @@ app.post('/api/alerts/resolve', async (req, res) => {
     const alert = mockDb.alerts.find(a => a.alertId === alertId);
     if (alert) {
       alert.status = 'resolved';
-      // Reroute simulation: reduce target gate crowd, increase nearby gate crowd
+      // Reroute simulation: reduce target gate crowd, increase nearby gates (E and F)
       const gateName = alert.location;
       const zone = mockDb.stadium.zones.find(z => z.zoneName === gateName);
       if (zone) {
-        zone.currentCrowd = Math.max(1000, Math.floor(zone.currentCrowd * 0.5));
+        const shifted = Math.floor(zone.currentCrowd * 0.55);
+        zone.currentCrowd = Math.max(1000, zone.currentCrowd - shifted);
         zone.status = 'safe';
+
+        // Distribute to Gate E and F
+        const gateE = mockDb.stadium.zones.find(z => z.zoneName === 'Gate E');
+        const gateF = mockDb.stadium.zones.find(z => z.zoneName === 'Gate F');
+        if (gateE) gateE.currentCrowd = Math.min(gateE.capacity, gateE.currentCrowd + Math.floor(shifted * 0.5));
+        if (gateF) gateF.currentCrowd = Math.min(gateF.capacity, gateF.currentCrowd + Math.floor(shifted * 0.5));
       }
       io.emit('stadium-update', mockDb.stadium);
       io.emit('alert-resolved', alertId);
@@ -382,8 +389,15 @@ app.post('/api/alerts/resolve', async (req, res) => {
         if (stadium) {
           const zone = stadium.zones.find(z => z.zoneName === alert.location);
           if (zone) {
-            zone.currentCrowd = Math.max(1000, Math.floor(zone.currentCrowd * 0.5));
+            const shifted = Math.floor(zone.currentCrowd * 0.55);
+            zone.currentCrowd = Math.max(1000, zone.currentCrowd - shifted);
             zone.status = 'safe';
+
+            const gateE = stadium.zones.find(z => z.zoneName === 'Gate E');
+            const gateF = stadium.zones.find(z => z.zoneName === 'Gate F');
+            if (gateE) gateE.currentCrowd = Math.min(gateE.capacity, gateE.currentCrowd + Math.floor(shifted * 0.5));
+            if (gateF) gateF.currentCrowd = Math.min(gateF.capacity, gateF.currentCrowd + Math.floor(shifted * 0.5));
+
             await stadium.save();
             io.emit('stadium-update', stadium);
           }
@@ -437,6 +451,70 @@ app.post('/api/matches', async (req, res) => {
   res.json(matchData);
 });
 
+app.post('/api/matches/status', async (req, res) => {
+  const { matchId, status } = req.body;
+  if (isMockDb) {
+    const match = mockDb.matches.find(m => m.matchId === matchId);
+    if (match) {
+      match.status = status;
+      io.emit('match-status-updated', { matchId, status });
+      
+      // If status is 'ongoing', simulate crowd increase
+      if (status === 'ongoing') {
+        mockDb.stadium.zones.forEach(z => {
+          z.currentCrowd = Math.floor(z.capacity * (0.65 + Math.random() * 0.28));
+          z.status = z.currentCrowd > z.capacity * 0.95 ? 'critical' : (z.currentCrowd > z.capacity * 0.85 ? 'warning' : 'safe');
+        });
+        io.emit('stadium-update', mockDb.stadium);
+      } else if (status === 'completed') {
+        // Empty stadium
+        mockDb.stadium.zones.forEach(z => {
+          z.currentCrowd = Math.floor(z.capacity * (0.05 + Math.random() * 0.1));
+          z.status = 'safe';
+        });
+        io.emit('stadium-update', mockDb.stadium);
+      }
+      return res.json({ success: true, match });
+    }
+    return res.status(404).json({ error: 'Match not found' });
+  } else {
+    try {
+      const match = await Match.findOne({ matchId });
+      if (match) {
+        match.status = status;
+        await match.save();
+        io.emit('match-status-updated', { matchId, status });
+
+        if (status === 'ongoing') {
+          const stadium = await Stadium.findOne({ stadiumId: 'stadium_1' });
+          if (stadium) {
+            stadium.zones.forEach(z => {
+              z.currentCrowd = Math.floor(z.capacity * (0.65 + Math.random() * 0.28));
+              z.status = z.currentCrowd > z.capacity * 0.95 ? 'critical' : (z.currentCrowd > z.capacity * 0.85 ? 'warning' : 'safe');
+            });
+            await stadium.save();
+            io.emit('stadium-update', stadium);
+          }
+        } else if (status === 'completed') {
+          const stadium = await Stadium.findOne({ stadiumId: 'stadium_1' });
+          if (stadium) {
+            stadium.zones.forEach(z => {
+              z.currentCrowd = Math.floor(z.capacity * (0.05 + Math.random() * 0.1));
+              z.status = 'safe';
+            });
+            await stadium.save();
+            io.emit('stadium-update', stadium);
+          }
+        }
+        return res.json({ success: true, match });
+      }
+      return res.status(404).json({ error: 'Match not found' });
+    } catch (e) {
+      return res.status(500).json({ error: e.message });
+    }
+  }
+});
+
 // Tickets Routing
 app.get('/api/tickets/:userId', async (req, res) => {
   const { userId } = req.params;
@@ -475,6 +553,14 @@ app.post('/api/tickets', async (req, res) => {
     }
   }
   res.json(ticketData);
+});
+
+// Predictions Ingress Route
+app.get('/api/predictions', (req, res) => {
+  const actualFlow = [120, 180, 240, 310, 390, 450, 520, 580, 610, 590, 420, 310];
+  const predictedFlow = [130, 175, 250, 300, 380, 460, 510, 570, 630, 600, 450, 350];
+  const labels = ['-60m', '-50m', '-40m', '-30m', '-20m', '-10m', 'Now', '+10m', '+20m', '+30m', '+40m', '+50m'];
+  res.json({ actualFlow, predictedFlow, labels });
 });
 
 // AI Simulation POST route

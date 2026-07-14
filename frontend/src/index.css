@@ -62,19 +62,45 @@ body {
 
 /* Dynamic glow effects */
 @keyframes pulseRed {
-  0%, 100% { box-shadow: 0 0 5px rgba(239, 68, 68, 0.4), inset 0 0 5px rgba(239, 68, 68, 0.2); }
-  50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.8), inset 0 0 10px rgba(239, 68, 68, 0.4); }
+  0%, 100% { 
+    box-shadow: 0 0 5px rgba(239, 68, 68, 0.4), inset 0 0 5px rgba(239, 68, 68, 0.2); 
+    filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.4));
+  }
+  50% { 
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.8), inset 0 0 10px rgba(239, 68, 68, 0.4); 
+    filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.8));
+  }
 }
 .pulse-red-glow {
   animation: pulseRed 2s infinite alternate;
 }
 
 @keyframes pulseYellow {
-  0%, 100% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.3); }
-  50% { box-shadow: 0 0 15px rgba(245, 158, 11, 0.6); }
+  0%, 100% { 
+    box-shadow: 0 0 5px rgba(245, 158, 11, 0.3); 
+    filter: drop-shadow(0 0 2px rgba(245, 158, 11, 0.3));
+  }
+  50% { 
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.6); 
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.6));
+  }
 }
 .pulse-yellow-glow {
   animation: pulseYellow 2s infinite alternate;
+}
+
+@keyframes pulseCyan {
+  0%, 100% { 
+    box-shadow: 0 0 5px rgba(0, 240, 255, 0.3); 
+    filter: drop-shadow(0 0 2px rgba(0, 240, 255, 0.3));
+  }
+  50% { 
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.7); 
+    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.7));
+  }
+}
+.pulse-cyan-glow {
+  animation: pulseCyan 2s infinite alternate;
 }
 
 /* Bounding box styles */
@@ -108,4 +134,50 @@ body {
 .nav-route-line {
   stroke-dasharray: 8, 4;
   animation: dash 2s linear infinite;
+}
+
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.flow-line {
+  stroke-dasharray: 6, 3;
+  animation: flowDash 1.2s linear infinite;
+}
+
+/* Hologram shines for digital tickets */
+.hologram-card {
+  position: relative;
+  overflow: hidden;
+}
+.hologram-card::after {
+  content: '';
+  position: absolute;
+  top: -150%;
+  left: -150%;
+  width: 300%;
+  height: 300%;
+  background: linear-gradient(
+    45deg,
+    transparent 45%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.05) 52%,
+    transparent 55%
+  );
+  transform: rotate(-10deg);
+  transition: all 0.8s ease;
+  pointer-events: none;
+}
+.hologram-card:hover::after {
+  top: 150%;
+  left: 150%;
+}
+
+/* Custom terminal code box styling */
+.terminal-widget {
+  font-family: 'Courier New', Courier, monospace;
+  background: rgba(2, 6, 23, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }

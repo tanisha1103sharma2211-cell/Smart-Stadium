@@ -1,0 +1,15 @@
+{
+  "name": "stadium-os-ai",
+  "version": "1.0.0",
+  "description": "StadiumOS AI Monorepo Workspace",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm run dev --prefix backend\" \"python ai_service/app.py\" \"npm run dev --prefix frontend\"",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "start:ai": "python ai_service/app.py"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
